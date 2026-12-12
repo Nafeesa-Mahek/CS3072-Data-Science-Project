@@ -20,13 +20,49 @@ The final report is **[`report.ipynb`](report.ipynb)**.
 
 **Live dashboard:** https://nafeesa-mahek.github.io/travel-reliability-dashboard/ (source in [`dashboard/`](dashboard/), hosted from its own repository with GitHub Pages).
 
+## Key results
+
+All numbers are on the **unseen test months (July – September 2025)**. Full details are in [`report.ipynb`](report.ipynb).
+
+| Question | New York City | Chicago |
+|---|---|---|
+| Typical trip (median) / worst case (90th percentile) | 13.4 / 32.5 min | 16.3 / 43.5 min |
+| Best model (gradient boosting): R² · RMSE · MAE | 0.823 · 5.77 · 3.59 min | 0.786 · 7.61 · 4.25 min |
+| RMSE reduction vs the best simple benchmark | 31% | 24% |
+| Worst-case (P90) coverage, raw → calibrated (target 88–92%) | 89.1% → 89.8% | 87.7% → 92.0% |
+| R² of a model imported from the other city (vs home model) | 0.57 (vs 0.76) | 0.56 (vs 0.73) |
+| Main drivers of delay | distance > hour > area > weekday; weather minor | same order |
+
+**Congestion toll (NYC, from 5 Jan 2025):** relative to NYC trips outside the zone, pace inside the zone improved by **0.39 min/mile** for the typical trip (95% CI 0.34–0.43) and by **2.0 min/mile** for the worst case (95% CI 1.9–2.2).
+
+| Model accuracy | Worst-case coverage |
+|---|---|
+| ![Model comparison](outputs/figures/04_model_comparison.png) | ![P90 coverage](outputs/figures/04_p90_coverage.png) |
+| **What drives delay** | **Congestion toll** |
+| ![Grouped importance](outputs/figures/06_grouped_importance.png) | ![Toll monthly index](outputs/figures/05_toll_monthly_index.png) |
+
+A labelled list of every figure and table is in [`outputs/README.md`](outputs/README.md).
+
+## Dashboard
+
+**Live:** https://nafeesa-mahek.github.io/travel-reliability-dashboard/
+
+![Dashboard overview](docs/images/dashboard_overview.png)
+
+| Where trips are least reliable | Trip planner (what-if) |
+|---|---|
+| ![Map](docs/images/dashboard_where.png) | ![Planner](docs/images/dashboard_planner.png) |
+
+More screenshots and how it works: [`dashboard/README.md`](dashboard/README.md).
+
 ## Repository layout
 
 ```
 ├── report.ipynb                  Final report (runs top to bottom)
-├── README.md                     This file, with the codebook
+├── README.md                     This file: results, layout, codebook
 ├── requirements.txt              Python packages
 ├── src/
+│   ├── README.md                 What each module does
 │   ├── features.py               Cleaning rules and feature building, shared by every notebook
 │   ├── modeling.py               Model pipelines, baselines and metrics
 │   └── style.py                  Chart colours and styling
@@ -42,6 +78,7 @@ The final report is **[`report.ipynb`](report.ipynb)**.
 │   ├── cbd_taxi_zones.csv        NYC taxi zones inside the congestion-pricing zone
 │   └── geo/                      Zone and community-area boundaries (for maps)
 ├── notebooks/
+│   ├── README.md                 What each notebook does and how long it takes
 │   ├── 02_cleaning_eda.ipynb     Cleaning, data issues, exploratory analysis
 │   ├── 03_baselines.ipynb        Simple benchmarks
 │   ├── 04_models.ipynb           Linear regression, random forest, gradient boosting, P50/P90 models
@@ -49,9 +86,11 @@ The final report is **[`report.ipynb`](report.ipynb)**.
 │   ├── 06_interpretation.ipynb   Permutation importance and partial dependence
 │   └── 07_dashboard_export.ipynb Exports results for the dashboard
 ├── outputs/
+│   ├── README.md                 Labelled index of every figure and table
 │   ├── figures/                  All charts (PNG)
 │   └── tables/                   All result tables (CSV / JSON)
-├── dashboard/                    Static website (HTML + CSS + JS, Plotly) for GitHub Pages
+├── dashboard/                    Static website (HTML + CSS + JS, Plotly), see dashboard/README.md
+├── docs/images/                  Dashboard screenshots used in the READMEs
 ├── PROJECT PROPOSAL/             Proposal and the notebook that computed its statistics
 └── Data_Science_Literature_Review.pdf
 ```
@@ -120,7 +159,7 @@ Trips are removed if distance is missing or ≤ 0, duration < 1 or > 180 minutes
 1. NYC Taxi & Limousine Commission, *TLC Trip Record Data – Yellow Taxi*, Oct 2024 – Sep 2025. https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
 2. City of Chicago, *Taxi Trips (2024–)*. https://data.cityofchicago.org/d/ajtu-isnz
 3. Open-Meteo, *Historical Weather API* (CC BY 4.0). https://open-meteo.com/en/docs/historical-weather-api
-4. Metropolitan Transportation Authority, *MTA Central Business District Taxi Zones*. https://data.ny.gov/d/yfdc-w5jh
+4. Metropolitan Transportation Authority, *MTA Central Business District Taxi Zones*. https://catalog-beta.data.gov/dataset/mta-central-business-district-taxi-zones
 5. NYC Taxi Zones boundaries (NYC Open Data) and Chicago Community Areas boundaries (City of Chicago), for the dashboard maps.
 
 No data comes from Kaggle.
