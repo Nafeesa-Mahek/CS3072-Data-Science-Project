@@ -1,0 +1,11 @@
+# Versions used to produce the results in this repository (Python 3.14)
+pandas>=3.0
+numpy>=2.3
+scikit-learn>=1.8
+seaborn>=0.13
+matplotlib>=3.10
+pyarrow>=20
+joblib>=1.5
+requests>=2.32
+jupyter
+nbconvert

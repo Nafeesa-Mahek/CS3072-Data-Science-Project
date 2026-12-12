@@ -1,0 +1,15 @@
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Trained models are large and are re-created by notebooks 04 and 05
+outputs/models/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
