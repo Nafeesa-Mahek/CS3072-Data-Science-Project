@@ -1181,3 +1181,12 @@ function setPeriod(which, rerender) {
   history.replaceState(null, "", url);
   if (rerender) { renderAll(); renderHero(); toast(which === "study" ? `Showing the study period (${text}), as in the report` : `Showing the latest 12 months (${text})`); }
 }
+
+/* keep the section tabs right under the top bar, whatever its height */
+function syncTopbar() {
+  const bar = document.querySelector(".topbar");
+  if (bar) document.documentElement.style.setProperty("--topbar-h", (getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0) + "px");
+}
+window.addEventListener("resize", syncTopbar);
+syncTopbar();
+setTimeout(syncTopbar, 1500);
