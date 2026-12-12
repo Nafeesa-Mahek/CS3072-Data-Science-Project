@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Urban Travel-Time Reliability Dashboard · NYC & Chicago</title>
+  <meta name="description" content="Typical and worst-case taxi trip times in New York City and Chicago, what drives delay, whether models transfer between cities, and the effect of NYC congestion pricing.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <script>
+    // Apply the saved theme before first paint to avoid a flash
+    (function () {
+      const t = localStorage.getItem("theme");
+      if (t) document.documentElement.setAttribute("data-theme", t);
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <path d="M16 7v9l6 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="brand-title">Urban Travel-Time Reliability</div>
+        <div class="brand-sub">Typical and worst-case taxi trip times · New York City &amp; Chicago · Oct 2024 – Sep 2025</div>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="radiogroup" aria-label="City">
+        <button class="seg-btn active" data-city="NYC" role="radio" aria-checked="true"><span class="dot nyc"></span>New York</button>
+        <button class="seg-btn" data-city="Chicago" role="radio" aria-checked="false"><span class="dot chi"></span>Chicago</button>
+      </div>
+      <button id="themeToggle" class="icon-btn" aria-label="Switch light or dark theme" title="Light / dark">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#overview" class="tab active">Overview</a>
+    <a href="#when" class="tab">When</a>
+    <a href="#where" class="tab">Where</a>
+    <a href="#why" class="tab">Why</a>
+    <a href="#policy" class="tab">Congestion toll</a>
+    <a href="#compare" class="tab">City transfer</a>
+    <a href="#planner" class="tab">Trip planner</a>
+    <a href="#about" class="tab">About</a>
+  </nav>
+
+  <main>
+    <!-- ============ OVERVIEW ============ -->
+    <section id="overview" class="section">
+      <div class="section-head">
+        <h1><span class="city-name">New York City</span> at a glance</h1>
+        <p class="lede">How long does a taxi trip typically take, how bad can it get, and how well can we predict both before the trip starts? Built from <span id="tripCount">–</span> real trips and hourly weather.</p>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Typical vs worst-case trip time by month</h3><span class="hint">Median and 90th percentile, minutes</span></div>
+          <div id="chartMonthly" class="chart"></div>
+        </div>
+        <div class="card findings">
+          <div class="card-head"><h3>Key findings</h3></div>
+          <ol id="findings"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WHEN ============ -->
+    <section id="when" class="section">
+      <div class="section-head">
+        <h2>When are trips slow and unpredictable?</h2>
+        <p class="lede">Each cell is one hour of one weekday. Switch the measure to see the difference between <em>slow</em> (high median) and <em>unpredictable</em> (high Buffer Index).</p>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h3 id="heatTitle">Median trip time by hour and weekday</h3>
+          <div class="seg small" id="heatMetric">
+            <button class="seg-btn active" data-m="median">Median</button>
+            <button class="seg-btn" data-m="p90">90th pct</button>
+            <button class="seg-btn" data-m="buffer">Buffer Index</button>
+            <button class="seg-btn" data-m="pace">Pace</button>
+          </div>
+        </div>
+        <div id="chartHeat" class="chart tall"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Hour-by-hour profile</h3>
+          <div class="seg small" id="profileUnit">
+            <button class="seg-btn active" data-u="min">Minutes per trip</button>
+            <button class="seg-btn" data-u="pace">Minutes per mile</button>
+          </div>
+        </div>
+        <div id="chartProfile" class="chart"></div>
+      </div>
+    </section>
+
+    <!-- ============ WHERE ============ -->
+    <section id="where" class="section">
+      <div class="section-head">
+        <h2>Where are trips least reliable?</h2>
+        <p class="lede">Reliability by pickup area. Areas with fewer than 200 trips are left blank. Hover an area for details.</p>
+      </div>
+      <div class="grid-map">
+        <div class="card">
+          <div class="card-head">
+            <h3 id="mapTitle">Buffer Index by pickup area</h3>
+            <div class="seg small" id="mapMetric">
+              <button class="seg-btn active" data-m="buffer">Buffer Index</button>
+              <button class="seg-btn" data-m="median">Median</button>
+              <button class="seg-btn" data-m="p90">90th pct</button>
+              <button class="seg-btn" data-m="pace">Pace</button>
+            </div>
+          </div>
+          <div id="chartMap" class="chart map"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Least reliable pickup areas</h3><span class="hint">Highest Buffer Index</span></div>
+          <table class="table" id="areaTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ WHY ============ -->
+    <section id="why" class="section">
+      <div class="section-head">
+        <h2>What drives delay?</h2>
+        <p class="lede">Permutation importance: how much worse the model gets when one piece of information is scrambled. The worst-case (P90) model shows what makes trips <em>unpredictable</em>, not only slow.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Which kind of information matters</h3>
+            <div class="seg small" id="impModel">
+              <button class="seg-btn active" data-m="P50">Typical (P50)</button>
+              <button class="seg-btn" data-m="P90">Worst case (P90)</button>
+            </div>
+          </div>
+          <div id="chartGroups" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Top individual predictors</h3><span class="hint" id="impHint"></span></div>
+          <div id="chartFeatures" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>How trip time responds, all else equal (partial dependence)</h3><span class="hint legend-inline"><span class="sw nyc"></span>New York <span class="sw chi"></span>Chicago · <span class="ln solid"></span>typical (P50) <span class="ln dot"></span>worst case (P90)</span></div>
+        <div class="pdp-grid">
+          <div id="pdp_hour" class="chart small"></div>
+          <div id="pdp_trip_distance" class="chart small"></div>
+          <div id="pdp_precipitation_mm" class="chart small"></div>
+          <div id="pdp_temperature_c" class="chart small"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ POLICY ============ -->
+    <section id="policy" class="section">
+      <div class="section-head">
+        <h2>Did New York's congestion toll make trips more reliable?</h2>
+        <p class="lede">Congestion pricing started on <strong>5 January 2025</strong> for Manhattan below 60th Street. We compare the change inside the zone with the change over the same months in untolled groups (difference-in-differences).</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Pace by month, indexed to Oct–Dec 2024 = 100</h3>
+          <div class="seg small" id="tollMetric">
+            <button class="seg-btn active" data-m="median_index">Typical (median)</button>
+            <button class="seg-btn" data-m="p90_index">Worst case (P90)</button>
+          </div>
+        </div>
+        <div id="chartToll" class="chart"></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Estimated toll effect inside the zone</h3><span class="hint">95% bootstrap intervals · negative = faster / more reliable</span></div>
+          <div id="chartDid" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Before vs after</h3><span class="hint">Before: 1 Oct 2024 – 4 Jan 2025 · After: 5 Jan – 30 Sep 2025</span></div>
+          <table class="table" id="tollTable"></table>
+          <p class="note" id="tollNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ COMPARE ============ -->
+    <section id="compare" class="section">
+      <div class="section-head">
+        <h2>Does a model trained in one city work in another?</h2>
+        <p class="lede">The step needed before a model like this could serve a city without open trip data, such as Riyadh or Jeddah. Models use only the 12 predictors both cities share.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Home vs transfer accuracy</h3>
+            <div class="seg small" id="transferMetric">
+              <button class="seg-btn active" data-m="R2">R²</button>
+              <button class="seg-btn" data-m="Relative MAE">Relative error</button>
+              <button class="seg-btn" data-m="P90 coverage">P90 coverage</button>
+            </div>
+          </div>
+          <div id="chartTransfer" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>How many local trips does a new city need?</h3><span class="hint" id="curveHint"></span></div>
+          <div id="chartCurve" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>All models on the unseen test months (Jul–Sep 2025)</h3></div>
+        <table class="table" id="modelTable"></table>
+      </div>
+    </section>
+
+    <!-- ============ PLANNER ============ -->
+    <section id="planner" class="section">
+      <div class="section-head">
+        <h2>Trip planner: what-if</h2>
+        <p class="lede">Pick the conditions of a trip. The planner returns the typical time and the time you should allow to arrive on time 9 times out of 10.</p>
+      </div>
+      <div class="grid-planner">
+        <div class="card form">
+          <label>Pickup hour <output id="hourOut">08:00</output>
+            <input type="range" id="inHour" min="0" max="23" value="8">
+          </label>
+          <label>Distance
+            <select id="inDist"></select>
+          </label>
+          <div class="field"><span>Day</span>
+            <div class="seg small full" id="inDay">
+              <button class="seg-btn active" data-v="weekday">Weekday</button>
+              <button class="seg-btn" data-v="weekend">Weekend</button>
+            </div>
+          </div>
+          <div class="field"><span>Weather</span>
+            <div class="seg small full" id="inWeather">
+              <button class="seg-btn active" data-v="dry">Dry</button>
+              <button class="seg-btn" data-v="rain">Rain</button>
+              <button class="seg-btn" data-v="snow">Snow</button>
+            </div>
+          </div>
+          <div class="field"><span>Trip type</span>
+            <div class="seg small full" id="inType">
+              <button class="seg-btn active" data-v="regular">Regular</button>
+              <button class="seg-btn" data-v="downtown">Downtown</button>
+              <button class="seg-btn" data-v="airport">Airport</button>
+            </div>
+          </div>
+        </div>
+        <div class="card result">
+          <div class="result-row">
+            <div class="big"><div class="big-label">Typical time</div><div class="big-num" id="outP50">–</div><div class="big-unit">minutes</div></div>
+            <div class="big accent"><div class="big-label">Allow (90% on time)</div><div class="big-num" id="outP90">–</div><div class="big-unit">minutes</div></div>
+            <div class="big"><div class="big-label">Extra buffer</div><div class="big-num" id="outBuf">–</div><div class="big-unit" id="outBufPct">–</div></div>
+          </div>
+          <div id="chartPlanner" class="chart"></div>
+          <p class="note">Predictions from gradient-boosting quantile models trained Oct 2024 – Jun 2025, averaged over the months of the year. "Downtown" means the trip starts or ends in NYC's congestion zone or Chicago's Loop / Near North / Near South Side.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section id="about" class="section">
+      <div class="section-head"><h2>About this dashboard</h2></div>
+      <div class="grid-3">
+        <div class="card prose">
+          <h3>Data</h3>
+          <p>NYC Taxi &amp; Limousine Commission yellow-taxi trip records (80,000 random trips per month) and City of Chicago Taxi Trips (40,000 per month), October 2024 – September 2025, with hourly weather from Open-Meteo and the MTA list of congestion-zone taxi zones. Trips with zero distance, under 1 or over 180 minutes, or above 80 mph were removed.</p>
+        </div>
+        <div class="card prose">
+          <h3>Method</h3>
+          <p>Models use only information known before departure: time, place, distance and weather (never fare, tip or tolls). Training months Oct 2024 – Jun 2025, test months Jul – Sep 2025. Gradient boosting with quantile loss predicts the median (typical) and 90th percentile (worst case). Interpretation with permutation importance and partial dependence.</p>
+        </div>
+        <div class="card prose">
+          <h3>Reading the measures</h3>
+          <p><strong>Buffer Index</strong> = (90th percentile − median) / median, the US Federal Highway Administration reliability measure: 0.8 means allowing 80% extra time to be on time 9 times out of 10. <strong>Pace</strong> = minutes per mile. <strong>Coverage</strong> = share of trips finishing within the predicted worst-case time (target 90%).</p>
+        </div>
+      </div>
+      <footer class="footer">CS3072 Data Science Using Python · Effat University · Fall 2026 · Nafeesa Mahek, Najeyah Waseem, Iqra Fatma · Data: NYC TLC, City of Chicago, Open-Meteo (CC BY 4.0), MTA · <a href="https://github.com/Nafeesa-Mahek/CS3072-Data-Science-Project">Code and full report on GitHub</a></footer>
+    </section>
+  </main>
+
+  <script src="app.js?v=6"></script>
+</body>
+</html>
