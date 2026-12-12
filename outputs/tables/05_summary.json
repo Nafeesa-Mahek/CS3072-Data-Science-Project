@@ -1,0 +1,90 @@
+{
+  "transfer": [
+    {
+      "Test city": "NYC",
+      "Model from": "Chicago",
+      "Home R2": 0.7601768243421093,
+      "Transfer R2": 0.5729356526261773,
+      "R2 drop": 0.18724117171593202,
+      "Home MAE": 4.081119367036268,
+      "Transfer MAE": 5.401535612542448,
+      "MAE increase (%)": 32.35426672817643,
+      "Home P90 coverage": 0.8907054087169614,
+      "Transfer P90 coverage": 0.6739716436198144
+    },
+    {
+      "Test city": "Chicago",
+      "Model from": "NYC",
+      "Home R2": 0.7268223665286537,
+      "Transfer R2": 0.5583331510761439,
+      "R2 drop": 0.16848921545250983,
+      "Home MAE": 4.793941966966778,
+      "Transfer MAE": 7.257168736212366,
+      "MAE increase (%)": 51.382073171071774,
+      "Home P90 coverage": 0.8747895835824603,
+      "Transfer P90 coverage": 0.9576039664069614
+    }
+  ],
+  "did_full_year_inside_zone": [
+    {
+      "Measure": "Median pace (min/mile)",
+      "Effect": -0.3855729632551661,
+      "95% CI low": -0.426292969262645,
+      "95% CI high": -0.33978278889657415,
+      "Treated": "NYC inside zone",
+      "Control": "NYC outside zone",
+      "Window": "Full year (Jan\u2013Sep 2025 after)",
+      "Significant": true
+    },
+    {
+      "Measure": "P90 pace (min/mile)",
+      "Effect": -2.037472700417018,
+      "95% CI low": -2.159233704615616,
+      "95% CI high": -1.908547983430036,
+      "Treated": "NYC inside zone",
+      "Control": "NYC outside zone",
+      "Window": "Full year (Jan\u2013Sep 2025 after)",
+      "Significant": true
+    },
+    {
+      "Measure": "Buffer Index",
+      "Effect": 0.18584002905117913,
+      "95% CI low": 0.13647656687190543,
+      "95% CI high": 0.23262537406128866,
+      "Treated": "NYC inside zone",
+      "Control": "NYC outside zone",
+      "Window": "Full year (Jan\u2013Sep 2025 after)",
+      "Significant": true
+    },
+    {
+      "Measure": "Median pace (min/mile)",
+      "Effect": -0.9245962684876732,
+      "95% CI low": -0.9509557590666414,
+      "95% CI high": -0.8823891509441556,
+      "Treated": "NYC inside zone",
+      "Control": "Chicago downtown",
+      "Window": "Full year (Jan\u2013Sep 2025 after)",
+      "Significant": true
+    },
+    {
+      "Measure": "P90 pace (min/mile)",
+      "Effect": -2.93693536146605,
+      "95% CI low": -3.038640648666304,
+      "95% CI high": -2.809476013044429,
+      "Treated": "NYC inside zone",
+      "Control": "Chicago downtown",
+      "Window": "Full year (Jan\u2013Sep 2025 after)",
+      "Significant": true
+    },
+    {
+      "Measure": "Buffer Index",
+      "Effect": -0.013798669309319833,
+      "95% CI low": -0.05665505501117674,
+      "95% CI high": 0.018431623350333784,
+      "Treated": "NYC inside zone",
+      "Control": "Chicago downtown",
+      "Window": "Full year (Jan\u2013Sep 2025 after)",
+      "Significant": false
+    }
+  ]
+}

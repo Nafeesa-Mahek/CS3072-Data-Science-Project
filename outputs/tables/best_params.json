@@ -1,0 +1,12 @@
+{
+  "NYC": {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 31,
+    "min_samples_leaf": 20
+  },
+  "Chicago": {
+    "learning_rate": 0.05,
+    "max_leaf_nodes": 127,
+    "min_samples_leaf": 200
+  }
+}

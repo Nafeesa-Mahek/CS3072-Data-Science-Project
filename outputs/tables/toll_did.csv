@@ -1,0 +1,37 @@
+Measure,Effect,95% CI low,95% CI high,Treated,Control,Window,Significant
+Median pace (min/mile),-0.3855729632551661,-0.426292969262645,-0.33978278889657415,NYC inside zone,NYC outside zone,Full year (Jan–Sep 2025 after),True
+P90 pace (min/mile),-2.037472700417018,-2.159233704615616,-1.908547983430036,NYC inside zone,NYC outside zone,Full year (Jan–Sep 2025 after),True
+Buffer Index,0.18584002905117913,0.13647656687190543,0.23262537406128866,NYC inside zone,NYC outside zone,Full year (Jan–Sep 2025 after),True
+Median pace (min/mile),-0.24938139742695498,-0.2895744730169296,-0.21030700235826863,NYC crossing,NYC outside zone,Full year (Jan–Sep 2025 after),True
+P90 pace (min/mile),-1.0473341650707049,-1.1771743552600826,-0.9199797338054615,NYC crossing,NYC outside zone,Full year (Jan–Sep 2025 after),True
+Buffer Index,0.206588758688665,0.16070599447894243,0.24999290112683442,NYC crossing,NYC outside zone,Full year (Jan–Sep 2025 after),True
+Median pace (min/mile),-0.9245962684876732,-0.9509557590666414,-0.8823891509441556,NYC inside zone,Chicago downtown,Full year (Jan–Sep 2025 after),True
+P90 pace (min/mile),-2.93693536146605,-3.038640648666304,-2.809476013044429,NYC inside zone,Chicago downtown,Full year (Jan–Sep 2025 after),True
+Buffer Index,-0.013798669309319833,-0.05665505501117674,0.018431623350333784,NYC inside zone,Chicago downtown,Full year (Jan–Sep 2025 after),False
+Median pace (min/mile),-0.788404702659462,-0.8133219797931269,-0.7529755192163325,NYC crossing,Chicago downtown,Full year (Jan–Sep 2025 after),True
+P90 pace (min/mile),-1.946796826119737,-2.031368481288353,-1.861075523402128,NYC crossing,Chicago downtown,Full year (Jan–Sep 2025 after),True
+Buffer Index,0.00695006032816603,-0.038776279942507784,0.03582129544444793,NYC crossing,Chicago downtown,Full year (Jan–Sep 2025 after),False
+Median pace (min/mile),-0.7425709706959722,-0.7981884852690769,-0.6934352627756103,NYC inside zone,NYC outside zone,Short window (5 Jan–4 Apr 2025 after),True
+P90 pace (min/mile),-3.098796576086178,-3.2367866465181963,-2.944797412636153,NYC inside zone,NYC outside zone,Short window (5 Jan–4 Apr 2025 after),True
+Buffer Index,0.22774024579663754,0.16646365190814244,0.27720638341760817,NYC inside zone,NYC outside zone,Short window (5 Jan–4 Apr 2025 after),True
+Median pace (min/mile),-0.4278086371297709,-0.4775842959403082,-0.3776242099688129,NYC crossing,NYC outside zone,Short window (5 Jan–4 Apr 2025 after),True
+P90 pace (min/mile),-1.4953080970158847,-1.6069868907433043,-1.365217091402506,NYC crossing,NYC outside zone,Short window (5 Jan–4 Apr 2025 after),True
+Buffer Index,0.19755998817873444,0.15349883244741055,0.26499192620010253,NYC crossing,NYC outside zone,Short window (5 Jan–4 Apr 2025 after),True
+Median pace (min/mile),-0.9607875799573575,-1.0042846679962394,-0.916833906304098,NYC inside zone,Chicago downtown,Short window (5 Jan–4 Apr 2025 after),True
+P90 pace (min/mile),-3.517972203326323,-3.658048457752024,-3.3946872653688756,NYC inside zone,Chicago downtown,Short window (5 Jan–4 Apr 2025 after),True
+Buffer Index,0.16837875908282873,0.12295353246176091,0.2074990681580916,NYC inside zone,Chicago downtown,Short window (5 Jan–4 Apr 2025 after),True
+Median pace (min/mile),-0.6460252463911562,-0.6830445731352518,-0.6003324297197713,NYC crossing,Chicago downtown,Short window (5 Jan–4 Apr 2025 after),True
+P90 pace (min/mile),-1.91448372425603,-2.0081004218402314,-1.808979139715868,NYC crossing,Chicago downtown,Short window (5 Jan–4 Apr 2025 after),True
+Buffer Index,0.13819850146492563,0.07699319557527017,0.1845270392806107,NYC crossing,Chicago downtown,Short window (5 Jan–4 Apr 2025 after),True
+Median pace (min/mile),-0.330812935475822,-0.3693606748763606,-0.2825023778836548,NYC inside zone,NYC outside zone,Before excludes December (Oct–Nov 2024 before),True
+P90 pace (min/mile),-0.9858800155585108,-1.081039739944146,-0.8383163259384172,NYC inside zone,NYC outside zone,Before excludes December (Oct–Nov 2024 before),True
+Buffer Index,0.173562806815715,0.1168707385485084,0.22499193760010078,NYC inside zone,NYC outside zone,Before excludes December (Oct–Nov 2024 before),True
+Median pace (min/mile),-0.22171912176993214,-0.2778652506658086,-0.174399482835112,NYC crossing,NYC outside zone,Before excludes December (Oct–Nov 2024 before),True
+P90 pace (min/mile),-0.670565652314929,-0.7958411516850337,-0.5571440383078987,NYC crossing,NYC outside zone,Before excludes December (Oct–Nov 2024 before),True
+Buffer Index,0.16915917035560857,0.12259933982526305,0.22143078223870108,NYC crossing,NYC outside zone,Before excludes December (Oct–Nov 2024 before),True
+Median pace (min/mile),-0.9403769993846813,-1.001672067466896,-0.8799991254205443,NYC inside zone,Chicago downtown,Before excludes December (Oct–Nov 2024 before),True
+P90 pace (min/mile),-1.9837762356145756,-2.1593221225596153,-1.8350166973011754,NYC inside zone,Chicago downtown,Before excludes December (Oct–Nov 2024 before),True
+Buffer Index,0.08561804277473273,0.025889040299859858,0.12651115428859946,NYC inside zone,Chicago downtown,Before excludes December (Oct–Nov 2024 before),True
+Median pace (min/mile),-0.8312831856787914,-0.896343749503936,-0.7619601287745205,NYC crossing,Chicago downtown,Before excludes December (Oct–Nov 2024 before),True
+P90 pace (min/mile),-1.6684618723709939,-1.772166092792503,-1.5750758053495693,NYC crossing,Chicago downtown,Before excludes December (Oct–Nov 2024 before),True
+Buffer Index,0.08121440631462629,0.03714480543250416,0.1285683133052928,NYC crossing,Chicago downtown,Before excludes December (Oct–Nov 2024 before),True
