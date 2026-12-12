@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=10">
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
   <script>
     // Apply the saved theme before first paint to avoid a flash
@@ -32,6 +32,10 @@
       </div>
     </div>
     <div class="controls">
+      <div class="seg small period-seg" id="periodSeg" role="radiogroup" aria-label="Data period" hidden>
+        <button class="seg-btn active" data-p="live">Latest</button>
+        <button class="seg-btn" data-p="study">Study</button>
+      </div>
       <div class="seg" role="radiogroup" aria-label="City">
         <button class="seg-btn active" data-city="NYC" role="radio" aria-checked="true"><span class="dot nyc"></span>New York</button>
         <button class="seg-btn" data-city="Chicago" role="radio" aria-checked="false"><span class="dot chi"></span>Chicago</button>
@@ -486,6 +490,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

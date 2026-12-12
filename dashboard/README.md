@@ -18,6 +18,45 @@ A decision-support dashboard for transport planners. It is a static website (HTM
 
 Extras: light and dark theme, download any chart as a PNG, a share link that keeps the chosen city, and keyboard shortcuts (press `?`).
 
+## Screenshots
+
+![Overview with the LIVE badge open](../docs/images/dashboard_overview.png)
+
+| NYC vs Chicago | Route planner (New York) |
+|---|---|
+| ![NYC vs Chicago](../docs/images/dashboard_versus_top.png) | ![Route planner, New York](../docs/images/dashboard_route_nyc.png) |
+| **Route planner (Chicago, rain)** | **How it stays current** |
+| ![Route planner, Chicago](../docs/images/dashboard_route_chicago.png) | ![How it stays current](../docs/images/dashboard_how_it_updates.png) |
+| **When** | **Where** |
+| ![When](../docs/images/dashboard_when.png) | ![Where](../docs/images/dashboard_where.png) |
+| **Why** | **Congestion toll** |
+| ![Why](../docs/images/dashboard_why.png) | ![Congestion toll](../docs/images/dashboard_policy.png) |
+| **City transfer** | **What-if** |
+| ![City transfer](../docs/images/dashboard_compare.png) | ![What-if](../docs/images/dashboard_planner.png) |
+
+The full comparison section: [dashboard_versus.png](../docs/images/dashboard_versus.png).
+
+## Examples
+
+The numbers below come from the latest data (the December 2026 update, Nov 2025 – Oct 2026), so they change a little every month. Press **Study** at the top to see the Oct 2024 – Sep 2025 numbers used in the report.
+
+**1. A sightseeing day in New York (route planner).** Pick the *Sightseeing day* preset (Times Square → Central Park → Battery Park City), stay 10 minutes at Central Park and leave at 09:00 on a dry weekday.
+- Typical door to door: **54 min**, arriving about 09:54.
+- To be on time 9 times out of 10, allow **71 min** (by 10:11). If every leg goes badly, it takes 77 min.
+- The leg table shows that leg 2 (Central Park → Battery Park City, 6.6 miles) is the long one: typical 30 min, allow 46. Past taxi trips between the same zones took 32 min (median) and 44 min (90th percentile), close to the model.
+- *Best time to leave* shows the same trip takes about 40 minutes before 06:00 and almost 60 minutes in the mid-afternoon.
+
+**2. From O'Hare to Hyde Park via downtown Chicago, in the rain.** Choose Chicago, pick *O'Hare to the Loop*, change the stops to O'Hare → Near North Side → Hyde Park and set the weather to Rain, leaving at 09:00.
+- Typical door to door: **69 min**. Allow **86 min**. If every leg goes badly: 93 min, for 25.9 miles in total.
+- The first leg is tagged *airport* and the second *downtown*. These tags go into the model together with distance, time and weather. The table also shows past trips between the same areas: O'Hare → Near North Side took 39 min (median) and 71 min (90th percentile) over 16,379 trips.
+
+**3. Comparing the two cities.** Open **NYC vs Chicago**.
+- A typical trip now takes about the same time in both cities (14.5 min in NYC, 14.4 min in Chicago), but Chicago trips are longer (3.0 vs 2.0 miles). So mile for mile, New York is slower (6.5 vs 4.6 min per mile).
+- Chicago is less predictable: travellers need **177%** extra time there vs **136%** in New York to be on time 9 times out of 10.
+- *Hour by hour* shows New York slow all working day, while Chicago has two sharp rush hours (about 08:00 and 17:00).
+
+**4. One trip under different conditions (what-if).** Open **What-if**, choose 5 miles at 17:00 on a weekday, then switch Dry → Rain → Snow, or press ▶ to play through the day. *Same trip in both cities* puts the New York and Chicago predictions side by side.
+
 ## How the route planner works
 
 - **Places** are NYC taxi zones and Chicago community areas.
@@ -48,7 +87,7 @@ New York publishes its taxi trips one month at a time, about two months late, an
 | `index.html` | Page structure and text |
 | `style.css` | Layout, colours, fonts, light and dark theme, animations |
 | `app.js` | Loads the data and draws every chart and both planners |
-| `data/*.json` | Results exported by [`../notebooks/07_dashboard_export.ipynb`](../notebooks/07_dashboard_export.ipynb) (study period) and refreshed monthly by the pipeline |
+| `data/*.json` | The study-period results exported by [`../notebooks/07_dashboard_export.ipynb`](../notebooks/07_dashboard_export.ipynb). The live site's copy, refreshed every month, is in the [dashboard repository](https://github.com/Nafeesa-Mahek/travel-reliability-dashboard/tree/main/data) |
 | `pipeline/refresh.py` | The monthly update script (copies of `features.py` and `modeling.py` next to it, plus small lookup files in `static/`) |
 | `.github/workflows/refresh.yml` | The monthly schedule (it runs in the dashboard repository) |
 

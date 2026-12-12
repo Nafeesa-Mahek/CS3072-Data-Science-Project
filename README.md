@@ -51,7 +51,13 @@ An interactive website for planners with both cities side by side: an overview, 
 
 It **updates itself every month**: a scheduled GitHub workflow downloads the newest month that NYC and Chicago have published, cleans it with the same code, retrains the planner models on the latest 12 months and republishes the site. The study results (models, drivers, toll, transfer) stay fixed to Oct 2024 – Sep 2025 so they match this report. A red LIVE badge on the site shows the schedule and the date of the last update.
 
-Details: [`dashboard/README.md`](dashboard/README.md).
+![Dashboard overview](docs/images/dashboard_overview.png)
+
+| NYC vs Chicago | Route planner |
+|---|---|
+| ![NYC vs Chicago](docs/images/dashboard_versus_top.png) | ![Route planner](docs/images/dashboard_route_nyc.png) |
+
+More screenshots, worked examples and how the monthly update works: [`dashboard/README.md`](dashboard/README.md).
 
 ## Repository layout
 
@@ -88,6 +94,8 @@ Details: [`dashboard/README.md`](dashboard/README.md).
 │   ├── figures/                  All charts (PNG)
 │   └── tables/                   All result tables (CSV / JSON)
 ├── dashboard/                    Static website (HTML + CSS + JS, Plotly) and its monthly update pipeline, see dashboard/README.md
+├── docs/images/                  Dashboard screenshots used in the READMEs
+├── PROJECT_EXPLAINED.md          Plain-language walkthrough of the whole project
 ├── PROJECT PROPOSAL/             Proposal and the notebook that computed its statistics
 └── Data_Science_Literature_Review.pdf
 ```

@@ -11,7 +11,7 @@ What one run does, in order:
 3. Cleans the trips and builds the features with the study's own code (features.py).
 4. Checks the shared-feature P50/P90 models on the newest month (trained on the 11
    months before it), then retrains them on the whole 12-month window.
-5. Rewrites the dashboard files that describe recent travel (kpis, heatmaps, areas,
+5. Rewrites the dashboard files (the monthly trend uses every stored month) that describe recent travel (kpis, heatmaps, areas,
    monthly, whatif, routes) and writes meta.json. The study results (model comparison,
    drivers, congestion toll, city transfer) are left alone so they keep matching the
    report, which uses Oct 2024 - Sep 2025.
@@ -422,7 +422,10 @@ def main():
     log("Window:", months[0], "to", months[-1])
 
     for city, fetch in (("NYC", download_nyc), ("Chicago", download_chicago)):
-        for m in months:
+        # every month from the first stored one, so the monthly trend has no gaps
+        first = pd.Period(stored_months(city)[0], "M")
+        history = [str(first + k) for k in range((newest - first).n + 1)]
+        for m in history:
             if not month_file(city, m).exists():
                 if args.offline:
                     raise SystemExit(f"{city} {m} is not stored and --offline was given")

@@ -430,3 +430,5 @@ kbd { display: inline-block; min-width: 26px; text-align: center; font-family: "
 #current .status { padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 13px; }
 @media (max-width: 760px) { .about-grid { grid-template-columns: 1fr; } .live-tip { left: auto; right: -60px; } }
 @media (prefers-reduced-motion: reduce) { .live-badge, .live-dot { animation: none; } }
+.period-seg[hidden] { display: none; }
+.period-seg .seg-btn { font-size: 12.5px; padding: 6px 11px; }
