@@ -47,13 +47,11 @@ A labelled list of every figure and table is in [`outputs/README.md`](outputs/RE
 
 **Live:** https://nafeesa-mahek.github.io/travel-reliability-dashboard/
 
-![Dashboard overview](docs/images/dashboard_overview.png)
+An interactive website for planners with both cities side by side: an overview, a **NYC vs Chicago** comparison, when and where trips are least reliable, what drives delay, the congestion toll, the city transfer test, a **route planner** (start, end and any number of stops, with a leg-by-leg report) and a what-if planner.
 
-| Where trips are least reliable | Trip planner (what-if) |
-|---|---|
-| ![Map](docs/images/dashboard_where.png) | ![Planner](docs/images/dashboard_planner.png) |
+It **updates itself every month**: a scheduled GitHub workflow downloads the newest month that NYC and Chicago have published, cleans it with the same code, retrains the planner models on the latest 12 months and republishes the site. The study results (models, drivers, toll, transfer) stay fixed to Oct 2024 – Sep 2025 so they match this report. A red LIVE badge on the site shows the schedule and the date of the last update.
 
-More screenshots and how it works: [`dashboard/README.md`](dashboard/README.md).
+Details: [`dashboard/README.md`](dashboard/README.md).
 
 ## Repository layout
 
@@ -89,8 +87,7 @@ More screenshots and how it works: [`dashboard/README.md`](dashboard/README.md).
 │   ├── README.md                 Labelled index of every figure and table
 │   ├── figures/                  All charts (PNG)
 │   └── tables/                   All result tables (CSV / JSON)
-├── dashboard/                    Static website (HTML + CSS + JS, Plotly), see dashboard/README.md
-├── docs/images/                  Dashboard screenshots used in the READMEs
+├── dashboard/                    Static website (HTML + CSS + JS, Plotly) and its monthly update pipeline, see dashboard/README.md
 ├── PROJECT PROPOSAL/             Proposal and the notebook that computed its statistics
 └── Data_Science_Literature_Review.pdf
 ```

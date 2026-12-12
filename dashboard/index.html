@@ -7,8 +7,8 @@
   <meta name="description" content="Typical and worst-case taxi trip times in New York City and Chicago, what drives delay, whether models transfer between cities, and the effect of NYC congestion pricing.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
   <script>
     // Apply the saved theme before first paint to avoid a flash
@@ -19,6 +19,7 @@
   </script>
 </head>
 <body>
+  <div class="progress" id="progress"></div>
   <header class="topbar">
     <div class="brand">
       <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
@@ -26,8 +27,8 @@
         <path d="M16 7v9l6 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
       </svg>
       <div>
-        <div class="brand-title">Urban Travel-Time Reliability</div>
-        <div class="brand-sub">Typical and worst-case taxi trip times · New York City &amp; Chicago · Oct 2024 – Sep 2025</div>
+        <div class="brand-title">Urban Travel-Time Reliability <span id="liveBadge" class="live-badge" tabindex="0" hidden><span class="live-dot"></span>LIVE<span class="live-tip" role="tooltip" id="liveTip"></span></span></div>
+        <div class="brand-sub">Typical and worst-case taxi trip times · New York City &amp; Chicago · <span class="period-text">Oct 2024 – Sep 2025</span></div>
       </div>
     </div>
     <div class="controls">
@@ -35,6 +36,12 @@
         <button class="seg-btn active" data-city="NYC" role="radio" aria-checked="true"><span class="dot nyc"></span>New York</button>
         <button class="seg-btn" data-city="Chicago" role="radio" aria-checked="false"><span class="dot chi"></span>Chicago</button>
       </div>
+      <button id="shareBtn" class="icon-btn" aria-label="Copy a link to this view" title="Copy link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.2 1.2M14 10a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.2-1.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button id="helpBtn" class="icon-btn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M7 14h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
       <button id="themeToggle" class="icon-btn" aria-label="Switch light or dark theme" title="Light / dark">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="currentColor"/></svg>
       </button>
@@ -42,17 +49,40 @@
   </header>
 
   <nav class="tabs" aria-label="Sections">
+    <span class="tab-ind" id="tabInd"></span>
     <a href="#overview" class="tab active">Overview</a>
+    <a href="#versus" class="tab tab-vs">NYC vs Chicago</a>
     <a href="#when" class="tab">When</a>
     <a href="#where" class="tab">Where</a>
     <a href="#why" class="tab">Why</a>
     <a href="#policy" class="tab">Congestion toll</a>
     <a href="#compare" class="tab">City transfer</a>
-    <a href="#planner" class="tab">Trip planner</a>
+    <a href="#route" class="tab">Route planner</a>
+    <a href="#planner" class="tab">What-if</a>
     <a href="#about" class="tab">About</a>
   </nav>
 
   <main>
+    <!-- ============ HERO ============ -->
+    <section class="hero reveal" id="home">
+      <svg class="hero-bg" viewBox="0 0 1200 360" preserveAspectRatio="none" aria-hidden="true">
+        <path class="route r1" d="M-20 300 C 180 260, 260 120, 460 140 S 760 300, 960 200 S 1180 60, 1240 80"/>
+        <path class="route r2" d="M-20 200 C 160 220, 300 320, 520 260 S 820 80, 1000 120 S 1160 260, 1240 240"/>
+        <path class="route r3" d="M-20 90 C 220 60, 340 200, 600 180 S 900 40, 1240 140"/>
+      </svg>
+      <div class="hero-inner">
+        <div class="eyebrow"><span class="pulse"></span> <span id="heroTrips">1.36 million</span> real taxi trips · <span class="period-text">Oct 2024 – Sep 2025</span></div>
+        <h1 class="hero-title">How long should you <span class="grad">really</span> allow for a trip?</h1>
+        <p class="hero-sub">The average trip time hides the bad days. This dashboard predicts both the <strong>typical</strong> and the <strong>worst-case</strong> taxi trip in New York City and Chicago, shows what drives delay, and tests whether New York's congestion toll made trips more reliable.</p>
+        <div class="hero-cta">
+          <a class="btn primary" href="#overview" data-go-city="NYC"><span class="dot nyc"></span>Explore New York</a>
+          <a class="btn primary chi" href="#overview" data-go-city="Chicago"><span class="dot chi"></span>Explore Chicago</a>
+          <a class="btn ghost" href="#versus">Compare the cities →</a>
+          <a class="btn ghost" href="#route">Plan a route →</a>
+        </div>
+        <div class="hero-stats" id="heroStats"></div>
+      </div>
+    </section>
     <!-- ============ OVERVIEW ============ -->
     <section id="overview" class="section">
       <div class="section-head">
@@ -68,6 +98,86 @@
         <div class="card findings">
           <div class="card-head"><h3>Key findings</h3></div>
           <ol id="findings"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ NYC vs CHICAGO ============ -->
+    <section id="versus" class="section">
+      <div class="section-head">
+        <div class="kicker">Head to head</div>
+        <h2><span class="vs-nyc">New York</span> <span class="vs-badge">vs</span> <span class="vs-chi">Chicago</span></h2>
+        <p class="lede">The same method, the same months, two very different cities. Hover any bar or line to see both values.</p>
+      </div>
+      <div class="grid-vs-top">
+        <div class="card">
+          <div class="card-head"><h3>Scoreboard</h3><span class="hint">Bars are scaled to the larger of the two cities</span></div>
+          <div class="duel" id="duel"></div>
+        </div>
+        <div class="card takeaways">
+          <div class="card-head"><h3>What the comparison shows</h3></div>
+          <div id="takeaways"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Hour by hour, both cities</h3>
+            <div class="seg small" id="vsHourMetric">
+              <button class="seg-btn active" data-m="pace">Pace</button>
+              <button class="seg-btn" data-m="median">Typical trip</button>
+              <button class="seg-btn" data-m="p90">Worst case</button>
+              <button class="seg-btn" data-m="buffer">Buffer</button>
+            </div>
+          </div>
+          <div class="seg small sub-seg" id="vsDay">
+            <button class="seg-btn active" data-d="weekday">Weekdays</button>
+            <button class="seg-btn" data-d="weekend">Weekends</button>
+          </div>
+          <div id="chartVsHour" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Month by month, both cities</h3>
+            <div class="seg small" id="vsMonthMetric">
+              <button class="seg-btn active" data-m="median">Typical</button>
+              <button class="seg-btn" data-m="p90">Worst case</button>
+              <button class="seg-btn" data-m="index">Indexed</button>
+            </div>
+          </div>
+          <div id="chartVsMonth" class="chart vs-month"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Do the same things drive delay?</h3>
+            <div class="seg small" id="vsDrivers">
+              <button class="seg-btn active" data-m="P90">Worst case</button>
+              <button class="seg-btn" data-m="P50">Typical</button>
+            </div>
+          </div>
+          <div id="chartVsDrivers" class="chart"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Model accuracy in each city</h3>
+            <div class="seg small" id="vsModels">
+              <button class="seg-btn active" data-m="R2">R²</button>
+              <button class="seg-btn" data-m="MAE">MAE</button>
+              <button class="seg-btn" data-m="RMSE">RMSE</button>
+            </div>
+          </div>
+          <div id="chartVsModels" class="chart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Weekly rhythm side by side: how much slower than the city's own average?</h3>
+          <div class="seg small" id="vsHeatMetric">
+            <button class="seg-btn active" data-m="median">Trip time</button>
+            <button class="seg-btn" data-m="pace">Pace</button>
+            <button class="seg-btn" data-m="buffer">Buffer Index</button>
+          </div>
+        </div>
+        <div class="vs-heat-grid">
+          <div id="chartVsHeatNYC" class="chart"></div>
+          <div id="chartVsHeatChicago" class="chart"></div>
         </div>
       </div>
     </section>
@@ -215,16 +325,84 @@
       </div>
     </section>
 
+    <!-- ============ ROUTE PLANNER ============ -->
+    <section id="route" class="section">
+      <div class="section-head">
+        <div class="kicker">Plan a real trip</div>
+        <h2>Route planner: from A to B, with stops</h2>
+        <p class="lede">Choose where you start, where you finish and any stops in between. Each leg gets a typical time and a worst-case time from the models, and the report updates as you change anything.</p>
+      </div>
+      <div class="grid-route">
+        <div class="card route-form">
+          <div class="card-head"><h3>Your trip · <span class="city-name">New York City</span></h3><button class="btn-mini" id="routeReverse" title="Reverse the route">⇅ Reverse</button></div>
+          <div class="chips" id="routePresets"></div>
+          <ol class="stops" id="stops"></ol>
+          <button class="add-stop" id="addStop">+ Add a stop</button>
+          <div class="route-opts">
+            <label>Leave at <input type="time" id="routeTime" value="08:00" step="900"></label>
+            <div class="field"><span>Day</span>
+              <div class="seg small full" id="routeDay">
+                <button class="seg-btn active" data-v="weekday">Weekday</button>
+                <button class="seg-btn" data-v="weekend">Weekend</button>
+              </div>
+            </div>
+            <div class="field"><span>Weather</span>
+              <div class="seg small full" id="routeWeather">
+                <button class="seg-btn active" data-v="dry">Dry</button>
+                <button class="seg-btn" data-v="rain">Rain</button>
+                <button class="seg-btn" data-v="snow">Snow</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="route-report">
+          <div class="route-kpis" id="routeKpis"></div>
+          <div class="grid-2 tight">
+            <div class="card">
+              <div class="card-head"><h3>Route</h3><span class="hint">Straight lines show the order of stops, not the road</span></div>
+              <div id="chartRouteMap" class="chart route-map"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h3>Timeline</h3><span class="hint">Typical time per leg, plus the extra time to allow</span></div>
+              <div id="chartRouteTimeline" class="chart route-map"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Leg by leg</h3><span class="hint" id="routeHint"></span></div>
+            <div class="table-wrap"><table class="table" id="routeTable"></table></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Best time to leave</h3><span class="hint">Whole trip, by departure hour</span></div>
+            <div id="chartRouteHours" class="chart"></div>
+            <p class="note">How it works: each leg's road distance comes from the median of past taxi trips between the two places (or, with too few, the straight-line distance × the city's detour factor). The time is the shared-feature model's prediction for that distance, hour, day, weather and whether the leg touches an airport or downtown; later legs start when the earlier ones typically end. "Allow" combines the legs' extra times assuming they are independent; "If every leg goes badly" simply adds the worst cases. Places are taxi zones (NYC) or community areas (Chicago).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ PLANNER ============ -->
     <section id="planner" class="section">
       <div class="section-head">
-        <h2>Trip planner: what-if</h2>
+        <h2>What-if: one trip, any conditions</h2>
         <p class="lede">Pick the conditions of a trip. The planner returns the typical time and the time you should allow to arrive on time 9 times out of 10.</p>
       </div>
       <div class="grid-planner">
         <div class="card form">
+          <div class="field"><span>Quick scenarios</span>
+            <div class="chips" id="presets">
+              <button class="chip" data-preset="commute">🌅 Morning commute</button>
+              <button class="chip" data-preset="airport">✈️ Airport run</button>
+              <button class="chip" data-preset="rain">🌧️ Rainy rush hour</button>
+              <button class="chip" data-preset="night">🌙 Late night</button>
+              <button class="chip" data-preset="weekend">☀️ Weekend outing</button>
+            </div>
+          </div>
           <label>Pickup hour <output id="hourOut">08:00</output>
-            <input type="range" id="inHour" min="0" max="23" value="8">
+            <div class="range-row"><input type="range" id="inHour" min="0" max="23" value="8">
+              <button class="play" id="playDay" aria-label="Play through the day" title="Play through the day">
+                <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+                <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>
+              </button></div>
           </label>
           <label>Distance
             <select id="inDist"></select>
@@ -256,8 +434,9 @@
             <div class="big accent"><div class="big-label">Allow (90% on time)</div><div class="big-num" id="outP90">–</div><div class="big-unit">minutes</div></div>
             <div class="big"><div class="big-label">Extra buffer</div><div class="big-num" id="outBuf">–</div><div class="big-unit" id="outBufPct">–</div></div>
           </div>
+          <div class="both" id="bothCities"></div>
           <div id="chartPlanner" class="chart"></div>
-          <p class="note">Predictions from gradient-boosting quantile models trained Oct 2024 – Jun 2025, averaged over the months of the year. "Downtown" means the trip starts or ends in NYC's congestion zone or Chicago's Loop / Near North / Near South Side.</p>
+          <p class="note">Predictions from gradient-boosting quantile models trained <span id="trainedLabel">Oct 2024 – Jun 2025</span>, averaged over the months of the year. "Downtown" means the trip starts or ends in NYC's congestion zone or Chicago's Loop / Near North / Near South Side.</p>
         </div>
       </div>
     </section>
@@ -265,7 +444,7 @@
     <!-- ============ ABOUT ============ -->
     <section id="about" class="section">
       <div class="section-head"><h2>About this dashboard</h2></div>
-      <div class="grid-3">
+      <div class="grid-2 about-grid">
         <div class="card prose">
           <h3>Data</h3>
           <p>NYC Taxi &amp; Limousine Commission yellow-taxi trip records (80,000 random trips per month) and City of Chicago Taxi Trips (40,000 per month), October 2024 – September 2025, with hourly weather from Open-Meteo and the MTA list of congestion-zone taxi zones. Trips with zero distance, under 1 or over 180 minutes, or above 80 mph were removed.</p>
@@ -278,11 +457,35 @@
           <h3>Reading the measures</h3>
           <p><strong>Buffer Index</strong> = (90th percentile − median) / median, the US Federal Highway Administration reliability measure: 0.8 means allowing 80% extra time to be on time 9 times out of 10. <strong>Pace</strong> = minutes per mile. <strong>Coverage</strong> = share of trips finishing within the predicted worst-case time (target 90%).</p>
         </div>
+        <div class="card prose" id="current">
+          <h3>How it stays current</h3>
+          <p>New York publishes its taxi trips one month at a time (about two months late) and Chicago updates its open-data portal continuously. A scheduled job runs <strong>every month, on the 3rd at 06:00 UTC</strong>: it finds the newest month both cities have published, downloads that month with the same sampling as the study, adds the hourly weather, cleans it with the same code, checks the planner models on the newest month, retrains them on the latest 12 months and republishes this site.</p>
+          <p><strong>Updates monthly:</strong> overview numbers, When, Where, the monthly trend, the what-if and route planners. <strong>Fixed to the study period</strong> (Oct 2024 – Sep 2025, to match the report): model comparison, drivers, the congestion toll and the city transfer test.</p>
+          <p class="status" id="currentStatus">Status: the monthly job is set up; its first run is pending.</p>
+        </div>
       </div>
       <footer class="footer">CS3072 Data Science Using Python · Effat University · Fall 2026 · Nafeesa Mahek, Najeyah Waseem, Iqra Fatma · Data: NYC TLC, City of Chicago, Open-Meteo (CC BY 4.0), MTA · <a href="https://github.com/Nafeesa-Mahek/CS3072-Data-Science-Project">Code and full report on GitHub</a></footer>
     </section>
   </main>
 
-  <script src="app.js?v=6"></script>
+  <button class="to-top" id="toTop" aria-label="Back to top">
+    <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+    <div class="modal-card">
+      <div class="card-head"><h3 id="helpTitle">Keyboard shortcuts</h3><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+      <ul class="keys">
+        <li><kbd>1</kbd> New York</li><li><kbd>2</kbd> Chicago</li>
+        <li><kbd>V</kbd> NYC vs Chicago</li><li><kbd>P</kbd> Trip planner</li>
+        <li><kbd>Space</kbd> Play through the day (in the planner)</li>
+        <li><kbd>T</kbd> Light / dark theme</li><li><kbd>S</kbd> Copy a link to this view</li>
+        <li><kbd>?</kbd> This help</li><li><kbd>Esc</kbd> Close</li>
+      </ul>
+      <p class="note">Every chart also has a download button (↓) to save it as an image.</p>
+    </div>
+  </div>
+
+  <script src="app.js?v=8"></script>
 </body>
 </html>

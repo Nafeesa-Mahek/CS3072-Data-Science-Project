@@ -13,3 +13,4 @@ outputs/models/
 Thumbs.db
 desktop.ini
 .vscode/
+dashboard/pipeline/store/
