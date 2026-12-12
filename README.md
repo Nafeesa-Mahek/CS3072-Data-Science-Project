@@ -1,1 +1,126 @@
-# CS3072-Data-Science-Project
+# The Hidden Cost of Unreliable Travel
+
+**Predicting worst-case trip times across cities and evaluating congestion pricing with interpretable machine learning**
+
+CS3072 Data Science Using Python · Effat University · Fall 2026
+Team: Nafeesa Mahek, Najeyah Waseem, Iqra Fatma · Instructor: Dr. Zain
+
+---
+
+## What this project does
+
+The same taxi trip can take 15 minutes one day and 35 the next. People and organisations who plan with the *average* time are often late. Using about 1.4 million real taxi trips from **New York City** and **Chicago** (October 2024 – September 2025) plus hourly weather, we:
+
+1. **Predict the typical (median) and worst-case (90th percentile) trip time** before departure, from time, place, distance and weather only (regression).
+2. **Explain what drives delay and unreliability** with permutation importance and partial dependence plots, and compare the two cities.
+3. **Test whether a model trained in one city works in the other**, the step needed before such a model could serve a city without open trip data, such as Riyadh or Jeddah.
+4. **Evaluate New York's congestion pricing** (from 5 January 2025) with a difference-in-differences design, using untolled NYC trips and downtown Chicago as comparison groups.
+
+The final report is **[`report.ipynb`](report.ipynb)**.
+
+**Live dashboard:** https://nafeesa-mahek.github.io/travel-reliability-dashboard/ (source in [`dashboard/`](dashboard/), hosted from its own repository with GitHub Pages).
+
+## Repository layout
+
+```
+├── report.ipynb                  Final report (runs top to bottom)
+├── README.md                     This file, with the codebook
+├── requirements.txt              Python packages
+├── src/
+│   ├── features.py               Cleaning rules and feature building, shared by every notebook
+│   ├── modeling.py               Model pipelines, baselines and metrics
+│   └── style.py                  Chart colours and styling
+├── data/
+│   ├── README.md                 Data sources and how to load them
+│   ├── 00_load_data.ipynb        Creates the NYC files from the official sources
+│   ├── 01_load_chicago_data.ipynb Creates the Chicago files
+│   ├── trips_sample.csv.gz       NYC taxi trips (960,000)
+│   ├── chicago_trips_sample.csv.gz Chicago taxi trips (480,000)
+│   ├── weather_hourly_nyc.csv    NYC hourly weather
+│   ├── chicago_weather_hourly.csv Chicago hourly weather
+│   ├── taxi_zone_lookup.csv      NYC taxi zone → name, borough
+│   ├── cbd_taxi_zones.csv        NYC taxi zones inside the congestion-pricing zone
+│   └── geo/                      Zone and community-area boundaries (for maps)
+├── notebooks/
+│   ├── 02_cleaning_eda.ipynb     Cleaning, data issues, exploratory analysis
+│   ├── 03_baselines.ipynb        Simple benchmarks
+│   ├── 04_models.ipynb           Linear regression, random forest, gradient boosting, P50/P90 models
+│   ├── 05_transfer_policy.ipynb  City-to-city transfer and congestion-toll analysis
+│   ├── 06_interpretation.ipynb   Permutation importance and partial dependence
+│   └── 07_dashboard_export.ipynb Exports results for the dashboard
+├── outputs/
+│   ├── figures/                  All charts (PNG)
+│   └── tables/                   All result tables (CSV / JSON)
+├── dashboard/                    Static website (HTML + CSS + JS, Plotly) for GitHub Pages
+├── PROJECT PROPOSAL/             Proposal and the notebook that computed its statistics
+└── Data_Science_Literature_Review.pdf
+```
+
+## How to reproduce
+
+```bash
+pip install -r requirements.txt
+# optional: re-create the Chicago files (NYC files are already provided)
+#   run data/01_load_chicago_data.ipynb
+# run the analysis notebooks in order
+jupyter nbconvert --to notebook --execute --inplace notebooks/0*.ipynb
+# then the report
+jupyter nbconvert --to notebook --execute --inplace report.ipynb
+```
+
+Random sampling and all models use `random_state=42`. All notebooks train on **October 2024 – June 2025** and test on **July – September 2025**.
+
+To view the dashboard locally: `cd dashboard && python -m http.server 8000`, then open http://localhost:8000.
+
+## Codebook
+
+**Unit of observation:** one completed taxi trip. **Outcome:** `duration_min`, trip duration in minutes (continuous). We predict its median (typical) and 90th percentile (worst case).
+
+### Variables used in the models (built in `src/features.py`)
+
+| Variable | Type | Cities | Definition | Source column(s) |
+|---|---|---|---|---|
+| `duration_min` | continuous (outcome) | both | Trip duration in minutes. NYC: drop-off − pickup time; Chicago: `trip_seconds` / 60 | `tpep_*_datetime`, `trip_seconds` |
+| `hour` | discrete 0–23 | both | Pickup hour (local time) | pickup timestamp |
+| `weekday` | categorical 0–6 | both | Day of week, 0 = Monday | pickup timestamp |
+| `month` | categorical 1–12 | both | Calendar month | pickup timestamp |
+| `is_weekend` | binary | both | 1 if Saturday or Sunday | pickup timestamp |
+| `is_holiday` | binary | both | 1 on a US federal holiday (`USFederalHolidayCalendar`) | pickup timestamp |
+| `trip_distance` | continuous (miles) | both | Metered trip distance | `trip_distance`, `trip_miles` |
+| `is_airport` | binary | both | NYC: pickup or drop-off zone 1 (Newark), 132 (JFK) or 138 (LaGuardia), or rate code 2/3. Chicago: community area 76 (O'Hare) or 56 (Garfield Ridge, Midway) | zone / area IDs |
+| `is_downtown` | binary | both | NYC: pickup or drop-off inside the congestion-pricing zone. Chicago: community area 8, 32 or 33 (Near North Side, Loop, Near South Side) | zone / area IDs |
+| `temperature_c` | continuous (°C) | both | Air temperature at 2 m in the pickup hour | Open-Meteo |
+| `precipitation_mm` | continuous (mm) | both | Precipitation in the pickup hour | Open-Meteo |
+| `snowfall_cm` | continuous (cm) | both | Snowfall in the pickup hour | Open-Meteo |
+| `wind_speed_kmh` | continuous (km/h) | both | Wind speed at 10 m in the pickup hour | Open-Meteo |
+| `pu_area`, `do_area` | categorical | both | Pickup / drop-off taxi zone (NYC, 263) or community area (Chicago, 77; `Outside/unknown` if missing) | `PULocationID`, `DOLocationID`, `pickup_community_area`, `dropoff_community_area` |
+| `pu_borough`, `do_borough` | categorical | NYC | Borough of the pickup / drop-off zone | `taxi_zone_lookup.csv` |
+| `passenger_count` | discrete | NYC | Passengers (missing for ~20% of trips; imputed with the median plus a missing-indicator inside the pipeline) | `passenger_count` |
+| `after_toll` | binary | NYC | 1 if pickup on or after 5 January 2025 | pickup timestamp |
+
+The first 12 predictors (`hour` … `wind_speed_kmh`) are the **shared predictors** used for the city-transfer test.
+
+**Never used as predictors:** fare, tip, tolls, surcharges, total amount and drop-off time (they are only known after the trip and would leak the answer).
+
+### Derived measures
+
+| Measure | Definition |
+|---|---|
+| Pace | `duration_min / trip_distance`, minutes per mile |
+| Buffer Index | (90th percentile − median) / median of trip duration (US FHWA reliability measure) |
+| P90 coverage | Share of trips that finish within the predicted 90th-percentile time (target ≈ 90%) |
+| Pinball loss | Standard error measure for percentile predictions (lower is better) |
+
+### Cleaning rules (identical in both cities)
+
+Trips are removed if distance is missing or ≤ 0, duration < 1 or > 180 minutes, or average speed > 80 mph.
+
+## Data sources
+
+1. NYC Taxi & Limousine Commission, *TLC Trip Record Data – Yellow Taxi*, Oct 2024 – Sep 2025. https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page
+2. City of Chicago, *Taxi Trips (2024–)*. https://data.cityofchicago.org/d/ajtu-isnz
+3. Open-Meteo, *Historical Weather API* (CC BY 4.0). https://open-meteo.com/en/docs/historical-weather-api
+4. Metropolitan Transportation Authority, *MTA Central Business District Taxi Zones*. https://data.ny.gov/d/yfdc-w5jh
+5. NYC Taxi Zones boundaries (NYC Open Data) and Chicago Community Areas boundaries (City of Chicago), for the dashboard maps.
+
+No data comes from Kaggle.
