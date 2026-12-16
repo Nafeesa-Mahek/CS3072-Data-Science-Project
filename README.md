@@ -65,11 +65,6 @@ More screenshots, worked examples and how the monthly update works: [`dashboard/
 ├── report.ipynb                  Final report (runs top to bottom)
 ├── README.md                     This file: results, layout, codebook
 ├── requirements.txt              Python packages
-├── src/
-│   ├── README.md                 What each module does
-│   ├── features.py               Cleaning rules and feature building, shared by every notebook
-│   ├── modeling.py               Model pipelines, baselines and metrics
-│   └── style.py                  Chart colours and styling
 ├── data/
 │   ├── README.md                 Data sources and how to load them
 │   ├── 00_load_data.ipynb        Creates the NYC files from the official sources
@@ -83,7 +78,7 @@ More screenshots, worked examples and how the monthly update works: [`dashboard/
 │   └── geo/                      Zone and community-area boundaries (for maps)
 ├── notebooks/
 │   ├── README.md                 What each notebook does and how long it takes
-│   ├── 02_cleaning_eda.ipynb     Cleaning, data issues, exploratory analysis
+│   ├── 02_cleaning_eda.ipynb     Cleaning, data issues, exploratory analysis (saves the cleaned data)
 │   ├── 03_baselines.ipynb        Simple benchmarks
 │   ├── 04_models.ipynb           Linear regression, random forest, gradient boosting, P50/P90 models
 │   ├── 05_transfer_policy.ipynb  City-to-city transfer and congestion-toll analysis
@@ -92,9 +87,14 @@ More screenshots, worked examples and how the monthly update works: [`dashboard/
 ├── outputs/
 │   ├── README.md                 Labelled index of every figure and table
 │   ├── figures/                  All charts (PNG)
-│   └── tables/                   All result tables (CSV / JSON)
+│   ├── tables/                   All result tables (CSV / JSON)
+│   ├── clean_data/               Cleaned trips saved by notebook 02 (not in git, re-created when you run it)
+│   └── models/                   Trained models saved by notebooks 04 and 05 (not in git)
 ├── dashboard/                    Static website (HTML + CSS + JS, Plotly) and its monthly update pipeline, see dashboard/README.md
-├── docs/images/                  Dashboard screenshots used in the READMEs
+├── docs/
+│   ├── images/                   Dashboard screenshots used in the READMEs
+│   ├── report/                   IEEE two-column version of the report (report.tex + report.pdf)
+│   └── BEYOND_THE_LABS.md        Study guide: every technique we used that was not in the labs, and who studies what
 ├── PROJECT_EXPLAINED.md          Plain-language walkthrough of the whole project
 ├── PROJECT PROPOSAL/             Proposal and the notebook that computed its statistics
 └── Data_Science_Literature_Review.pdf
@@ -106,13 +106,21 @@ More screenshots, worked examples and how the monthly update works: [`dashboard/
 pip install -r requirements.txt
 # optional: re-create the Chicago files (NYC files are already provided)
 #   run data/01_load_chicago_data.ipynb
-# run the analysis notebooks in order
-jupyter nbconvert --to notebook --execute --inplace notebooks/0*.ipynb
-# then the report
+# run the analysis notebooks in order (02 must run first: it saves the cleaned data the others read)
+cd notebooks
+for n in 02 03 04 05 06 07; do jupyter nbconvert --to notebook --execute --inplace ${n}_*.ipynb; done
+cd ..
+# then the report (it only reads the saved tables and figures, so it takes a few seconds)
 jupyter nbconvert --to notebook --execute --inplace report.ipynb
 ```
 
 Random sampling and all models use `random_state=42`. All notebooks train on **October 2024 – June 2025** and test on **July – September 2025**.
+
+The code is written in the same step-by-step style as our course labs: plain pandas, numpy, seaborn, matplotlib and scikit-learn, with a short Markdown explanation before each step. There are no helper modules; each notebook runs on its own after notebook 02.
+
+**Reproducibility note.** The cleaning, the baselines, the squared-error models (gradient boosting, random forest) and the tuned settings in `best_params.json` reproduce exactly. The quantile (P50/P90) gradient-boosting models are slightly sensitive to the scikit-learn build and the computer: on a different machine the calibrated P90 coverage can come out a few tenths of a percentage point different (for example 89.9% / 92.2% instead of 89.8% / 92.0%), and the numbers that depend on those models (transfer, importance, partial dependence) move by similarly small amounts. The conclusions do not change. The tables and figures in `outputs/` are the ones used in the report, slides, video and dashboard.
+
+To compile the IEEE version: `cd docs/report && pdflatex report.tex && pdflatex report.tex` (it reads the figures from `outputs/figures/`).
 
 To view the dashboard locally: `cd dashboard && python -m http.server 8000`, then open http://localhost:8000.
 
@@ -120,7 +128,7 @@ To view the dashboard locally: `cd dashboard && python -m http.server 8000`, the
 
 **Unit of observation:** one completed taxi trip. **Outcome:** `duration_min`, trip duration in minutes (continuous). We predict its median (typical) and 90th percentile (worst case).
 
-### Variables used in the models (built in `src/features.py`)
+### Variables used in the models (built in `notebooks/02_cleaning_eda.ipynb`)
 
 | Variable | Type | Cities | Definition | Source column(s) |
 |---|---|---|---|---|
@@ -139,7 +147,7 @@ To view the dashboard locally: `cd dashboard && python -m http.server 8000`, the
 | `wind_speed_kmh` | continuous (km/h) | both | Wind speed at 10 m in the pickup hour | Open-Meteo |
 | `pu_area`, `do_area` | categorical | both | Pickup / drop-off taxi zone (NYC, 263) or community area (Chicago, 77; `Outside/unknown` if missing) | `PULocationID`, `DOLocationID`, `pickup_community_area`, `dropoff_community_area` |
 | `pu_borough`, `do_borough` | categorical | NYC | Borough of the pickup / drop-off zone | `taxi_zone_lookup.csv` |
-| `passenger_count` | discrete | NYC | Passengers (missing for ~20% of trips; imputed with the median plus a missing-indicator inside the pipeline) | `passenger_count` |
+| `passenger_count` | discrete | NYC | Passengers (missing for ~20% of trips; filled with the median plus a missing-indicator column before modelling) | `passenger_count` |
 | `after_toll` | binary | NYC | 1 if pickup on or after 5 January 2025 | pickup timestamp |
 
 The first 12 predictors (`hour` … `wind_speed_kmh`) are the **shared predictors** used for the city-transfer test.
