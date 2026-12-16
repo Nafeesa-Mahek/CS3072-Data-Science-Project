@@ -193,6 +193,13 @@ Partial dependence (Fig.~\ref{fig:pdp}) shows the shape of each effect. All else
 \label{fig:pdp}
 \end{figure*}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.9\textwidth]{05_toll_monthly_index.png}
+\caption{Monthly typical and worst-case pace for each group, indexed to October--December 2024 (= 100; lower is faster). The dotted line marks 5 January 2025.}
+\label{fig:toll}
+\end{figure*}
+
 \subsection{Does a model work in a city it has never seen?}
 The patterns travel; the level does not. With the 12 shared predictors, home models reach R$^2$ 0.76 (NYC) and 0.73 (Chicago), but imported models reach only 0.57 and 0.56, with 32\% and 51\% higher MAE. The NYC worst-case model is too cautious in Chicago (95.8\% coverage) and the Chicago model too optimistic in NYC (67.4\%), because each city has its own pace (6.3 against 4.0 minutes per mile).
 
@@ -235,12 +242,6 @@ NYC outside, no Dec. & Median pace & $-0.33$ [$-0.37$, $-0.28$] \\
 \end{tabular}
 \end{table}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.9\textwidth]{05_toll_monthly_index.png}
-\caption{Monthly typical and worst-case pace for each group, indexed to October--December 2024 (= 100; lower is faster). The dotted line marks 5 January 2025.}
-\label{fig:toll}
-\end{figure*}
 
 \section{Discussion}
 \subsection{Conclusions}
