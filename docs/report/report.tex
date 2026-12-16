@@ -1,0 +1,291 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../../outputs/figures/}}
+
+\begin{document}
+
+\title{The Hidden Cost of Unreliable Travel:\\ Predicting Worst-Case Trip Times Across Cities and Evaluating Congestion Pricing with Interpretable Machine Learning}
+
+\author{
+\IEEEauthorblockN{Nafeesa Mahek}
+\IEEEauthorblockA{Computer Science Department\\Effat University\\Jeddah, Saudi Arabia\\nmmahek@effatuniversity.edu.sa}
+\and
+\IEEEauthorblockN{Najeyah Waseem}
+\IEEEauthorblockA{Computer Science Department\\Effat University\\Jeddah, Saudi Arabia\\nwahmed@effatuniversity.edu.sa}
+\and
+\IEEEauthorblockN{Iqra Fatma}
+\IEEEauthorblockA{Computer Science Department\\Effat University\\Jeddah, Saudi Arabia\\imkhalid@effatuniversity.edu.sa}
+}
+
+\maketitle
+
+\begin{abstract}
+Using about 1.36 million taxi trips from New York City and Chicago with hourly weather, we predict the typical (median) and worst-case (90th percentile) duration of a trip before it starts. Gradient boosting explains 82\% (NYC) and 79\% (Chicago) of the variation in trip time on unseen months, and after calibration its worst-case prediction covers 89.8\% and 92.0\% of trips. Distance, time of day and location drive delay in both cities; weather adds little. A model moved to the other city loses accuracy, but a few hundred local trips win back much of it. Trips inside New York's congestion-pricing zone became faster after the toll, especially on bad days. This paper is the IEEE version of our course report (CS3072 Data Science Using Python, Fall 2026, instructor Dr.~Zain).
+\end{abstract}
+
+\begin{IEEEkeywords}
+travel-time reliability, quantile regression, interpretable machine learning, transfer, congestion pricing
+\end{IEEEkeywords}
+
+\section{Introduction}
+The same taxi trip can take 15 minutes one day and 35 the next. If you plan with the average, you are late about half the time, so people add a safety margin, and that margin is lost time. Transport agencies call this \emph{travel-time reliability}.
+
+Most travel-time tools give one number. We predict two before a trip starts: the \emph{typical} time (the median) and a \emph{worst-case} time that nine out of ten similar trips beat (the 90th percentile, or P90). We use interpretable machine learning to see what drives delay, test whether the model works in a second city, and use the same data to look at New York's congestion pricing.
+
+\section{Problem Statement and Background}
+Congestion is a growing problem in Saudi cities such as Riyadh and Jeddah. Much of its cost comes from trips that are \emph{unpredictable}, not only slow: travellers accept routine congestion but add buffer time for unexpected delays~\cite{fhwa}. Saudi trip-level data is not openly published, so we develop the method on open data from New York City and Chicago and measure how well a model moves between cities, the step needed before using it somewhere new.
+
+\textbf{Research questions.} Using only information known before departure (time, place, distance and weather): (1) How accurately can we predict the typical and worst-case (P90) duration of a taxi trip? (2) Which factors drive delay and unreliability, and are they the same in both cities? (3) Does a model trained in one city work in the other? (4) Did New York's congestion pricing (from 5 January 2025) make trips in the tolled zone faster and more reliable than untolled trips?
+
+\textbf{Related work.} Our literature review found three separate lines of work. Tree ensembles predict average taxi trip times well: Huang et al.~\cite{huang} found that XGBoost and random forest beat a zone-pair average on NYC data, and Ahmed et al.~\cite{ahmed} found boosting best and explained it with SHAP and LIME. Both predict a single number. Deep learning models give calibrated intervals for travel time~\cite{wu}, and DutyTTE~\cite{mao} reaches about 92\% coverage for a 90\% interval, but they are hard to interpret and need GPS data that cities rarely publish. Studies of the New York toll report about 11\% faster speeds inside the zone~\cite{cook} and fewer ride-hailing trips~\cite{pandey}, but they measure averages and counts, not reliability.
+
+\textbf{The gap.} We found no study that predicts worst-case trip time with an interpretable model on open data, or uses one to ask whether a policy changed reliability. We borrow one idea from the uncertainty literature, conformalised quantile regression~\cite{romano}, to correct our worst-case predictions.
+
+\section{Data}
+We use 80,000 random NYC yellow-taxi trips per month~\cite{tlc} and 40,000 Chicago taxi trips per month~\cite{chicago} from October 2024 to September 2025, hourly weather from Open-Meteo~\cite{openmeteo}, and the MTA list of taxi zones inside the toll zone~\cite{mta}. The period gives three months before the toll and nine after. The \textbf{unit of observation is one completed taxi trip}, joined to the weather of its pickup hour.
+
+\textbf{Cleaning.} In both cities we remove trips with a missing or zero distance, durations under 1 or over 180 minutes, speeds above 80~mph (recording errors), and missing durations (Table~\ref{tab:cleaning}). We keep 924,014 NYC trips (3.7\% removed) and 436,369 Chicago trips (9.1\%, mostly zero distances).
+
+\begin{table}[t]
+\caption{Cleaning steps (number of trips)}
+\label{tab:cleaning}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Step & NYC & Chicago \\
+\midrule
+Start & 960,000 & 480,000 \\
+Missing or zero distance & 25,265 & 38,429 \\
+Duration under 1 min & 10,230 & 4,718 \\
+Duration over 180 min & 400 & 391 \\
+Average speed over 80 mph & 91 & 49 \\
+Missing duration & 0 & 44 \\
+Kept & 924,014 & 436,369 \\
+Removed (\%) & 3.7 & 9.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Outcome.} Trip duration in minutes is continuous, so this is a regression problem. It is strongly right-skewed (skewness 2.39 and 1.75; Fig.~\ref{fig:duration}). A typical NYC trip takes 13.4 minutes, but one in ten takes more than 32.5; in Chicago the median is 16.3 and the P90 43.5. The \emph{Buffer Index}~\cite{fhwa} is (P90 $-$ median) / median: the extra time, as a share of the typical time, needed to arrive on time nine times out of ten. It is 1.43 in NYC and 1.67 in Chicago.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{02_duration_distribution.png}
+\caption{Distribution of trip duration in each city.}
+\label{fig:duration}
+\end{figure}
+
+\textbf{Predictors.} All predictors are known before the trip; fare, tip and tolls would leak the answer, so we leave them out. They are pickup hour; day of week and month; weekend, US federal holiday, airport trip and downtown trip flags; trip distance, temperature, rain, snowfall and wind speed; and the pickup and drop-off area (263 NYC zones, 77 Chicago community areas). NYC also has borough, passenger count and an after-toll flag. Twelve \emph{shared predictors} (all except the areas and the NYC-only ones) are defined the same way in both cities.
+
+The median trip is 1.87 miles in NYC and 4.26 in Chicago, and 27.4\% of Chicago trips are airport trips against 9.2\% in NYC. Chicago is colder and windier, and its taxi use is concentrated in working hours. Distance has a correlation of 0.79 (NYC) and 0.77 (Chicago) with duration. To remove trip length we also use \emph{pace}, minutes per mile: 6.3 in NYC and 4.0 in Chicago. NYC is slow through the whole working day, while Chicago has two sharp rush hours, around 08:00 and 16:00--18:00 (Fig.~\ref{fig:heatmaps}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{02_hour_weekday_heatmaps.png}
+\caption{Median pace and Buffer Index by pickup hour and weekday.}
+\label{fig:heatmaps}
+\end{figure*}
+
+\textbf{Data issues.} About 20\% of NYC trips (19.7\% after cleaning) have no passenger count. These trips are longer, so they are not missing at random; we keep them, fill the median and add a ``was missing'' flag. In Chicago, 1.9\% of pickup and 8.6\% of drop-off areas are missing and get their own category. Chicago rounds times to 15 minutes and uses 77 large areas, so location is less precise, although the recorded trip seconds (our outcome) are exact. Taxi trips over-represent Manhattan, airports and business travel.
+
+\section{Analysis}
+\textbf{A fair test.} We train on October 2024 to June 2025 and test on July to September 2025, as a real model would learn from the past and predict the future. A random split would be too optimistic, because near-identical trips from the same day would appear in both sets. All tuning uses training months only.
+
+\textbf{Benchmarks.} (B1) a straight line on distance; (B2) the average time of past trips with the same pickup area, drop-off area and hour; (B3) the 90th percentile of those trips, as a worst-case benchmark.
+
+\textbf{Models for the typical time.} \emph{Linear regression} adds a fixed number of minutes for each feature. It is easy to read but cannot learn combinations such as ``a mile at rush hour is slower''. \emph{Random forest} averages 100 decision trees, so it can learn such combinations (trained on 250,000 trips for speed). \emph{Gradient boosting} builds trees one after another, each fixing the errors of the ones before. We tuned its settings with \texttt{TimeSeriesSplit}, cross-validation that always tests on later months than it trains on.
+
+\textbf{The worst-case model.} Gradient boosting with a quantile (pinball) loss at 0.9 penalises a prediction that is too low nine times more than one that is too high, so it learns a time that about 90\% of similar trips beat. At 0.5 it gives the median (P50). We judge it by \emph{coverage}, the share of test trips that finish within the prediction (target 88--92\%).
+
+\textbf{Calibration.} Summer may differ from the training months, so we use conformalised quantile regression~\cite{romano}: fit the P90 model on October to May, see on June how far real trips go past it, and add one fixed number of minutes so that 90\% of June trips are covered.
+
+\textbf{Metrics.} RMSE is the typical error in minutes and punishes big misses; MAE is the average miss; R$^2$ is the share of variation explained.
+
+\textbf{Interpretation.} \emph{Permutation importance} shuffles a predictor and measures how much the error grows. We also shuffle whole groups (time, trip, location, weather) so related predictors do not split the credit. \emph{Partial dependence} varies one predictor and averages the predictions, showing its effect ``all else equal''.
+
+\textbf{Transfer.} With the 12 shared predictors, we train in each city and test in both. Then, for 200 to 100,000 local trips, we compare re-calibrating the imported model with a straight line against a model trained on the local trips alone.
+
+\textbf{Toll evaluation (difference-in-differences).} A before/after comparison would mix up the toll with the seasons, so we compare the change inside the toll zone with the change over the same dates in untolled groups: NYC trips outside the zone, and downtown Chicago. The outcome is pace, which depends less on trip length. We report median pace, P90 pace and the Buffer Index with 95\% bootstrap confidence intervals (100 resamples), and check robustness with a short after-period and with December, a holiday peak, removed from the before-period.
+
+\section{Results}
+\subsection{Accuracy of the typical-time predictions}
+
+\begin{table}[t]
+\caption{Test results, July--September 2025 (RMSE and MAE in minutes)}
+\label{tab:models}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{NYC} & \multicolumn{3}{c}{Chicago} \\
+Model & RMSE & MAE & R$^2$ & RMSE & MAE & R$^2$ \\
+\midrule
+B1 Distance-only line & 8.40 & 5.60 & 0.625 & 10.46 & 6.58 & 0.596 \\
+B2 Historical average & 8.53 & 5.08 & 0.613 & 10.02 & 6.00 & 0.630 \\
+Linear regression & 8.13 & 5.88 & 0.649 & 10.01 & 6.62 & 0.631 \\
+Random forest & 6.22 & 3.95 & 0.794 & 7.86 & 4.56 & 0.772 \\
+Gradient boosting & \textbf{5.77} & 3.59 & \textbf{0.823} & \textbf{7.61} & 4.25 & \textbf{0.786} \\
+Gradient boosting P50 & 5.99 & \textbf{3.50} & 0.810 & 7.80 & \textbf{4.13} & 0.775 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Gradient boosting is the most accurate model in both cities (Table~\ref{tab:models}, Fig.~\ref{fig:models}). On the unseen summer months it explains 82\% of the variation in NYC (R$^2$ 0.823, RMSE 5.77, MAE 3.59 minutes) and 79\% in Chicago (R$^2$ 0.786, RMSE 7.61, MAE 4.25 minutes). It cuts the best benchmark's RMSE by 31\% and 24\%, and MAE by about 29\% in both cities.
+
+Random forest is a close second (R$^2$ 0.794 and 0.772), as in Huang et al.~\cite{huang}. Linear regression barely beats the benchmarks (R$^2$ 0.649 and 0.631), so \emph{combinations} of distance, place and time matter. The median (P50) model has the lowest MAE (3.50 and 4.13), as expected, since the median minimises absolute error.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{04_model_comparison.png}
+\caption{RMSE, MAE and R$^2$ of each model on the test months.}
+\label{fig:models}
+\end{figure*}
+
+\subsection{Can we trust the worst-case prediction?}
+The P90 model covers 89.1\% of NYC and 87.7\% of Chicago test trips (Table~\ref{tab:coverage}, Fig.~\ref{fig:coverage}). The historical-P90 table (B3) covers about 86\% and has a much higher pinball loss (1.60 and 1.90, against 1.05 and 1.37). Calibration adds 0.26 minutes in NYC and 1.74 in Chicago, which moves coverage to 89.8\% and 92.0\%, both inside the target. Chicago needed a bigger correction because its summer was less predictable than its training months; without it, Chicago would have just missed the target.
+
+\begin{table}[t]
+\caption{Worst-case (P90) predictions on the test months}
+\label{tab:coverage}
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{Coverage (\%)} & \multicolumn{2}{c}{Pinball loss} \\
+Prediction & NYC & Chicago & NYC & Chicago \\
+\midrule
+B3 Historical P90 & 86.0 & 86.4 & 1.60 & 1.90 \\
+Gradient boosting P90 & 89.1 & 87.7 & 1.05 & 1.37 \\
+GB P90 (calibrated) & \textbf{89.8} & \textbf{92.0} & 1.05 & 1.39 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{04_p90_coverage.png}
+\caption{Coverage of the worst-case predictions (target band 88--92\%).}
+\label{fig:coverage}
+\end{figure}
+
+\subsection{What drives delay and unreliability?}
+Distance comes first, then time, then place, and weather barely matters (Fig.~\ref{fig:grouped}). The trip group (mostly distance) has 77--80\% of the total importance, time 12--14\%, location 8--10\% and weather less than 0.1\%. The order is the same in both cities and for both models: distance, then pickup hour, then the areas and weekday. Unreliability is mainly about \emph{where and when} you travel.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{06_grouped_importance.png}
+\caption{Grouped permutation importance (share of total) for the P50 and P90 models.}
+\label{fig:grouped}
+\end{figure}
+
+Partial dependence (Fig.~\ref{fig:pdp}) shows the shape of each effect. All else equal, a typical NYC trip takes 11.4 minutes at 04:00 and 20.6 at 15:00; in Chicago, 12.8 at 03:00 and 26.1 at 17:00, matching the heatmaps. The gap between the worst-case and typical lines is the buffer a traveller needs. Time grows almost linearly with distance, and the worst case grows faster, so long trips need bigger buffers. Rain has a small but real effect: 2~mm per hour adds about 1.0 minute to the NYC worst case and 2.2 minutes in Chicago.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{06_partial_dependence.png}
+\caption{Partial dependence of the typical (P50) and worst-case (P90) predictions on hour, distance, rain and temperature.}
+\label{fig:pdp}
+\end{figure*}
+
+\subsection{Does a model work in a city it has never seen?}
+The patterns travel; the level does not. With the 12 shared predictors, home models reach R$^2$ 0.76 (NYC) and 0.73 (Chicago), but imported models reach only 0.57 and 0.56, with 32\% and 51\% higher MAE. The NYC worst-case model is too cautious in Chicago (95.8\% coverage) and the Chicago model too optimistic in NYC (67.4\%), because each city has its own pace (6.3 against 4.0 minutes per mile).
+
+A little local data fixes much of it (Fig.~\ref{fig:curve}). Re-calibrating the imported model on just 200 local trips gives R$^2$ 0.69 in NYC (against 0.62 for a model trained on those trips alone) and 0.68 in Chicago (against 0.65), and cuts MAE from 5.40 to 4.85 and from 7.26 to 5.63 minutes. From about 1,000 trips a local-only model does slightly better, and with 100,000 it almost matches the home model. So a model cannot simply be copied to Riyadh, but a few thousand local trips would be enough to start.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{05_transfer_learning_curve.png}
+\caption{Test MAE with a growing number of local trips: imported and re-calibrated model against a local-only model.}
+\label{fig:curve}
+\end{figure}
+
+\subsection{Did the NYC congestion toll make trips more reliable?}
+Trips inside the zone became faster, especially in the worst case (Fig.~\ref{fig:toll}). Median pace inside the zone fell from 8.05 to 7.32 minutes per mile and P90 pace from 15.9 to 13.0, with the drop appearing in January 2025. Relative to NYC trips outside the zone, typical pace improved by 0.39 min/mile (95\% CI 0.34 to 0.43) and worst-case pace by 2.04 min/mile (95\% CI 1.91 to 2.16); relative to downtown Chicago, by 0.92 and 2.94 (Table~\ref{tab:did}). All these intervals exclude zero.
+
+The checks change the size but not the direction. In the first three months the effects are larger (0.74 and 3.10). Without December in the before-period, the typical effect stays similar (0.33) but the worst-case effect halves (0.99), so part of the worst-case gain is a holiday effect. A typical-pace gain of about 5\% is of the same order as the 11\% speed rise found by Cook et al.~\cite{cook}.
+
+The Buffer Index did not improve: it rose by 0.19 against outside-zone trips and barely moved against Chicago ($-0.01$, not significant). As a ratio, it can rise even when both times fall, and it reacts to the mix of trip lengths, so pace is the clearer measure here.
+
+\begin{table}[t]
+\caption{Difference-in-differences for trips inside the NYC toll zone (pace in min/mile; 95\% bootstrap CI)}
+\label{tab:did}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llr}
+\toprule
+Control, window & Measure & Effect [95\% CI] \\
+\midrule
+NYC outside, full & Median pace & $-0.39$ [$-0.43$, $-0.34$] \\
+ & P90 pace & $-2.04$ [$-2.16$, $-1.91$] \\
+ & Buffer Index & $+0.19$ [$+0.14$, $+0.23$] \\
+Chicago downtown, full & Median pace & $-0.92$ [$-0.95$, $-0.88$] \\
+ & P90 pace & $-2.94$ [$-3.04$, $-2.81$] \\
+ & Buffer Index & $-0.01$ [$-0.06$, $+0.02$] \\
+NYC outside, short & Median pace & $-0.74$ [$-0.80$, $-0.69$] \\
+ & P90 pace & $-3.10$ [$-3.24$, $-2.94$] \\
+NYC outside, no Dec. & Median pace & $-0.33$ [$-0.37$, $-0.28$] \\
+ & P90 pace & $-0.99$ [$-1.08$, $-0.84$] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{05_toll_monthly_index.png}
+\caption{Monthly typical and worst-case pace for each group, indexed to October--December 2024 (= 100; lower is faster). The dotted line marks 5 January 2025.}
+\label{fig:toll}
+\end{figure*}
+
+\section{Discussion}
+\subsection{Conclusions}
+(1) Worst-case trip times can be predicted and calibrated before departure: gradient boosting explains about 80\% of the variation in two different cities, and its calibrated P90 is beaten by 90--92\% of trips. (2) The same drivers matter in both cities: distance, time of day and location; weather matters little. The \emph{shape} of congestion differs, and the models learn it. (3) Models transfer only partly; a few hundred to a few thousand local trips recover much of the lost accuracy, which makes the approach realistic for Saudi cities. (4) New York's congestion pricing came with faster and less extreme travel inside the zone, beyond changes in untolled groups, although the Buffer Index did not improve.
+
+\subsection{Limitations}
+Taxis are not all traffic, and taxis pay a per-trip surcharge rather than the full car toll. The toll estimate is not proof of cause: it assumes the zone would otherwise have followed the control groups' trend, our before-period is only three months and includes the December peak, and traffic avoiding the zone may affect the NYC control. Interpretation describes the model, not the world; related predictors share importance, and partial dependence averages over some rare combinations. Unexpected events (accidents, closures) are not in our data. Some numbers depend slightly on the software: re-running the quantile models with another scikit-learn build moved coverage by a few tenths of a point, and the conclusions did not change. Finally, two US cities are easier to bridge than NYC and Riyadh, which differ in climate, working week and roads.
+
+\subsection{Possible extensions}
+We could add incident and event data, use street-level locations, and try a third city. The toll analysis could use a longer before-period and a synthetic-control design. A partnership with a Saudi taxi operator would let us test the method in Riyadh or Jeddah.
+
+\subsection{Did we meet our definition of success?}
+Table~\ref{tab:success} compares our results with the five criteria in our proposal. We also went beyond the proposal by adding Chicago and the transfer test. Two lessons stand out: a worst-case model must be checked and corrected on recent data, and a ratio like the Buffer Index needs care when the mix of trips changes. The results are also shown in an interactive dashboard for transport planners.
+
+\begin{table}[t]
+\caption{Success criteria from our proposal}
+\label{tab:success}
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{2.0cm}p{4.6cm}l}
+\toprule
+Criterion & Result (NYC / Chicago) & Met? \\
+\midrule
+Accuracy & RMSE $-31\%$ / $-24\%$, MAE $-29\%$ / $-29\%$, R$^2$ 0.823 / 0.786 vs 0.625 / 0.630 & Yes \\
+Reliability & 89.1\% / 87.7\% raw; 89.8\% / 92.0\% calibrated & Yes \\
+Interpretability & Distance, hour, area, weekday in both cities & Yes \\
+Policy insight & Pace $-0.39$ (typical), $-2.04$ (worst case) min/mile vs untolled NYC & Yes \\
+Reproducibility & Report notebook runs top to bottom & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{12}
+\bibitem{fhwa} U.S. Federal Highway Administration, ``Travel time reliability: Making it there on time, all the time,'' Office of Operations. [Online]. Available: \url{https://ops.fhwa.dot.gov/publications/tt_reliability/brochure}
+\bibitem{huang} H. Huang, M. Pouls, A. Meyer, and M. Pauly, ``Travel time prediction using tree-based ensembles,'' arXiv:2005.13818, 2020.
+\bibitem{ahmed} I. Ahmed, I. P. K. Weerasingha Dewage, V. Reshadat, A. S. M. Kayes, W.-J. A. M. van den Heuvel, and D. A. Tamburri, ``Travel time prediction and explanation with spatio-temporal features: A comparative study,'' \emph{Electronics}, vol. 11, no. 1, Art. no. 106, 2022.
+\bibitem{wu} Y. Wu, Y. Ye, A. Zeb, J. J. Q. Yu, and Z. Wang, ``Adaptive modeling of uncertainties for traffic forecasting,'' \emph{IEEE Trans. Intell. Transp. Syst.}, vol. 25, no. 5, pp. 4427--4442, 2024.
+\bibitem{mao} X. Mao et al., ``DutyTTE: Deciphering uncertainty in origin-destination travel time estimation,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, vol. 39, no. 12, 2025, pp. 12390--12398.
+\bibitem{cook} C. Cook et al., ``The network-wide effects of congestion pricing: Evidence from New York City,'' NBER Working Paper 33584, 2025.
+\bibitem{pandey} A. Pandey, I. Guler, and V. Gayah, ``The effect of the New York City congestion toll on trips served by transportation network companies,'' \emph{Findings}, Feb. 2026.
+\bibitem{romano} Y. Romano, E. Patterson, and E. Cand\`es, ``Conformalized quantile regression,'' in \emph{Proc. NeurIPS}, 2019.
+\bibitem{tlc} NYC Taxi and Limousine Commission, ``TLC Trip Record Data: Yellow Taxi Trip Records,'' Oct. 2024 -- Sep. 2025. [Online]. Available: \url{https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page}
+\bibitem{chicago} City of Chicago, ``Taxi Trips (2024--),'' Chicago Data Portal. [Online]. Available: \url{https://data.cityofchicago.org/d/ajtu-isnz}
+\bibitem{openmeteo} Open-Meteo, ``Historical Weather API,'' CC BY 4.0. [Online]. Available: \url{https://open-meteo.com/en/docs/historical-weather-api}
+\bibitem{mta} Metropolitan Transportation Authority, ``MTA Central Business District Taxi Zones,'' data.ny.gov. [Online]. Available: \url{https://catalog-beta.data.gov/dataset/mta-central-business-district-taxi-zones}
+\end{thebibliography}
+
+\end{document}
