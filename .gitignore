@@ -8,6 +8,9 @@ venv/
 # Trained models are large and are re-created by notebooks 04 and 05
 outputs/models/
 
+# Cleaned data is large and is re-created by notebook 02
+outputs/clean_data/
+
 # OS / editor
 .DS_Store
 Thumbs.db
